@@ -152,6 +152,9 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--
 .row .d{flex:1;font-size:14px}.row .d span{color:var(--mute)}
 .del{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:40px;padding:0 12px;font-size:13px;color:var(--mute)}
 .del.sure{border-color:var(--red);color:var(--red);font-weight:700}
+.row .acts{display:flex;gap:6px;flex:none}.vw{border:1px solid var(--teal);background:transparent;border-radius:10px;min-height:40px;padding:0 10px;font-size:13px;color:var(--teal);font-weight:700}
+.row.own{cursor:pointer}.row.on{background:#E3F1F0;border-radius:10px;padding-left:8px;padding-right:8px}
+.save .in{display:flex;gap:8px;max-width:528px;margin:0 auto}.save .in button{flex:1;margin:0}.save #cancelEdit{flex:0 0 34%;background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
 .empty{color:var(--mute);font-size:14px;padding:12px 0}
 .toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-200%);visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:9;max-width:90vw}
 .toast.on{transform:translate(-50%,0);visibility:visible}
@@ -182,7 +185,7 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--
     </div>
     <div class="mine"><h3>오늘 내 기록</h3><div id="mineList"></div></div>
     <button class="link editBtn hide" type="button" data-goedit><span>✎ 이 화면 문구 편집 (담당자용)</span><span aria-hidden="true">›</span></button>
-    <div class="save"><button id="saveBtn" type="button" disabled>저장하기</button></div>
+    <div class="save"><div class="in"><button id="cancelEdit" class="hide" type="button">수정 취소</button><button id="saveBtn" type="button" disabled>저장하기</button></div></div>
   </section>
 
   <section id="sosView" class="hide">
@@ -338,7 +341,7 @@ const call=async(action,a)=>{let r;try{r=await fetch(API_URL,{method:'POST',head
   if(!j.ok)throw new Error(j.error||'처리하지 못했습니다');return j.data};
 const errMsg=e=>(e&&e.message?String(e.message).replace(/^Exception:\s*/,''):'연결에 실패했습니다. 다시 시도해 주세요');
 function onAdminErr(e){const m=errMsg(e);if(/만료/.test(m))setAdmin('');toast(m)}
-let ready=false,recs=[],allRecs=[],cur=null,sel={},period='today',contacts=DEF_CT,canEdit=false,token='',editing=false,prevHash='',steps=DEF_STEPS,gEditing=false,savedSteps=DEF_STEPS,savedCt=DEF_CT;
+let ownEdit=null,ready=false,recs=[],allRecs=[],cur=null,sel={},period='today',contacts=DEF_CT,canEdit=false,token='',editing=false,prevHash='',steps=DEF_STEPS,gEditing=false,savedSteps=DEF_STEPS,savedCt=DEF_CT;
 
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2400)}
 const devLabel=r=>r.deviceEtc?r.device+'('+r.deviceEtc+')':r.device;
@@ -404,7 +407,7 @@ $('#back3').onclick=()=>{location.hash=VOLS.some(v=>v.id===prevHash)?prevHash:''
 /* 입력 화면 */
 document.addEventListener('click',e=>{const b=e.target.closest('.op');if(!b)return;
   sel[b.dataset.k]=b.dataset.o;
-  if(b.dataset.k==='pos'&&cur)store.set('pos-'+cur.id,b.dataset.o);
+  if(b.dataset.k==='pos'&&cur&&!ownEdit)store.set('pos-'+cur.id,b.dataset.o);
   if(b.dataset.k==='device'&&isEtc(b.dataset.o))setTimeout(()=>$('#etc').focus(),50);
   paintOpts();});
 $('#etc').addEventListener('input',paintOpts);
@@ -415,21 +418,36 @@ function paintOpts(){
   const etc=isEtc(sel.device);$('#etc').classList.toggle('hide',!etc);
   $('#saveBtn').disabled=!(ready&&$('#obsDate').value&&$('#obsTime').value&&sel.pos&&sel.device&&(!etc||$('#etc').value.trim())&&sel.result&&sel.risk);
 }
-function resetForm(){const pos=cur&&store.get('pos-'+cur.id);sel={};if(pos)sel.pos=pos;$('#memo').value='';$('#etc').value='';{const d=new Date();$('#obsDate').value=ymd(d);$('#obsTime').value=hm(d)}paintOpts();}
+function resetForm(){ownEdit=null;if(typeof setEditUi==='function')setEditUi();const pos=cur&&store.get('pos-'+cur.id);sel={};if(pos)sel.pos=pos;$('#memo').value='';$('#etc').value='';{const d=new Date();$('#obsDate').value=ymd(d);$('#obsTime').value=hm(d)}paintOpts();}
 function renderMine(){
   if(!cur)return;const today=ymd(new Date());
   const mine=recs.filter(r=>r.vol===cur.name&&r.date===today).sort((a,b)=>b.time.localeCompare(a.time)||b.ts-a.ts);
   $('#fCount').textContent=mine.length;
-  $('#mineList').innerHTML=mine.length?mine.map(r=>`<div class="row"><span class="t">${esc(r.time)}</span><span class="d">${esc(devLabel(r))} · ${esc(r.result)}<br><span>${esc(r.pos)} · 위험 ${esc(r.risk)}${r.hasMemo?' · 특이사항 있음':''}</span></span><button class="del" type="button" data-id="${esc(r._id)}">삭제</button></div>`).join(''):'<p class="empty">아직 기록이 없습니다.</p>';
+  $('#mineList').innerHTML=mine.length?mine.map(r=>{const k=ownKey(r._id);return `<div class="row${k?' own':''}${ownEdit&&ownEdit.id===r._id?' on':''}"${k?` data-open="${esc(r._id)}"`:''}><span class="t">${esc(r.time)}</span><span class="d">${esc(devLabel(r))} · ${esc(r.result)}<br><span>${esc(r.pos)} · 위험 ${esc(r.risk)}${r.hasMemo?' · 특이사항 있음':''}</span></span>${k?`<span class="acts"><button class="vw" type="button" data-open="${esc(r._id)}">조회·수정</button><button class="del" type="button" data-id="${esc(r._id)}">삭제</button></span>`:''}</div>`}).join(''):'<p class="empty">아직 기록이 없습니다.</p>';
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('.del');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='한 번 더';setTimeout(()=>{b.classList.remove('sure');b.textContent='삭제'},3000);return}
-  try{const d=await call('delOwn',{id:b.dataset.id});setToday(d.today);toast('삭제했습니다')}catch(err){toast(errMsg(err))}});
+  const id=b.dataset.id;try{const d=await call('delOwn',{id,key:ownKey(id)});if(ownEdit&&ownEdit.id===id)resetForm();setToday(d.today);if(token)loadAll(true);toast('삭제했습니다')}catch(err){toast(errMsg(err))}});
+/* 본인 기록 조회·수정 — 저장할 때 받은 수정키가 이 휴대폰에 있어야 열림 */
+function ownKeys(){try{return JSON.parse(store.get('ownKeys')||'{}')}catch(e){return{}}}
+function ownKey(id){const o=ownKeys()[id];return o&&o.k||''}
+function addOwnKey(own){if(!own)return;const m=ownKeys(),lim=Date.now()-3*864e5;for(const i in m)if(!(m[i].t>lim))delete m[i];m[own.id]={k:own.key,t:Date.now()};store.set('ownKeys',JSON.stringify(m))}
+function setEditUi(){const on=!!ownEdit;$('#saveBtn').textContent=on?'수정 저장':'저장하기';$('#cancelEdit').classList.toggle('hide',!on);renderMine()}
+document.addEventListener('click',async e=>{if(e.target.closest('.del'))return;const b=e.target.closest('[data-open]');if(!b)return;
+  const id=b.dataset.open;if(ownEdit&&ownEdit.id===id){window.scrollTo({top:0,behavior:'smooth'});return}
+  try{const d=await call('getOwn',{id,key:ownKey(id)});const r=d.rec;
+    ownEdit={id,key:ownKey(id)};sel={pos:r.pos,device:r.device,result:r.result,risk:r.risk};
+    $('#obsDate').value=r.date;$('#obsTime').value=r.time;$('#etc').value=r.deviceEtc||'';$('#memo').value=r.memo||'';
+    paintOpts();setEditUi();window.scrollTo({top:0,behavior:'smooth'});toast(r.time+' 기록을 불러왔습니다')}
+  catch(err){toast(errMsg(err))}});
+$('#cancelEdit').onclick=()=>{resetForm();toast('수정을 취소했습니다')};
 $('#saveBtn').onclick=async()=>{
   const btn=$('#saveBtn');if(btn.disabled)return;btn.disabled=true;
   const d=new Date();const time=$('#obsTime').value;const [h,m]=time.split(':').map(Number);
   const rec={vol:cur.name,shift:cur.shift,time,date:$('#obsDate').value,pos:sel.pos,device:sel.device,deviceEtc:isEtc(sel.device)?$('#etc').value.trim().slice(0,60):'',result:sel.result,risk:sel.risk,memo:$('#memo').value.trim().slice(0,500),ts:d.getTime()};
-  try{const d=await call('add',{rec});setToday(d.today);if(token)loadAll(true);toast('저장했습니다 · '+rec.date.slice(5).replace('-','/')+' '+time);resetForm();window.scrollTo({top:0,behavior:'smooth'})}
+  if(ownEdit){try{const d=await call('updOwn',{id:ownEdit.id,key:ownEdit.key,rec});resetForm();setToday(d.today);if(token)loadAll(true);toast('수정했습니다 · '+rec.date.slice(5).replace('-','/')+' '+time);window.scrollTo({top:0,behavior:'smooth'})}
+    catch(err){toast(errMsg(err)||'수정하지 못했습니다. 다시 눌러 주세요');paintOpts()}return}
+  try{const d=await call('add',{rec});addOwnKey(d.own);setToday(d.today);if(token)loadAll(true);toast('저장했습니다 · '+rec.date.slice(5).replace('-','/')+' '+time);resetForm();window.scrollTo({top:0,behavior:'smooth'})}
   catch(err){toast(errMsg(err)||'저장하지 못했습니다. 다시 눌러 주세요');paintOpts()}
 };
 
@@ -559,7 +577,7 @@ function route(){
   $('#home').classList.toggle('hide',!!v||h==='stats'||h==='sos'||h==='edit');$('#form').classList.toggle('hide',!v);
   $('#stats').classList.toggle('hide',h!=='stats');$('#topBar').classList.toggle('hide',!(!!v||h==='stats'||h==='sos'||h==='edit'));$('#sosView').classList.toggle('hide',h!=='sos');
   if(v){if(cur!==v){cur=v;$('#fName').textContent=v.name;$('#fShift').textContent=v.shift+' 근무 · '+cfg.times[v.shift==='오전'?'am':'pm'];resetForm()}renderMine()}
-  else if(h!=='sos')cur=null;
+  else if(h!=='sos'){cur=null;if(ownEdit)resetForm()}
   if(h==='stats'){renderStats();loadAll(true)}else renderHome();
   lastHash=h;window.scrollTo(0,0);
 }
