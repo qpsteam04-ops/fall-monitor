@@ -171,14 +171,14 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--
         <div class="opts" data-k="pos"></div></div>
       <div class="q"><div class="ql"><span class="qn">3</span><span data-c="q.device.label"></span> <em>*</em> <small data-c="q.device.hint"></small></div>
         <div class="opts" data-k="device"></div>
-        <input class="etc hide" id="etc" maxlength="60" placeholder=""></div>
+        <input class="etc hide" id="etc" type="text" lang="ko" autocomplete="off" maxlength="60" placeholder=""></div>
       <div class="q"><div class="ql"><span class="qn">4</span><span data-c="q.result.label"></span> <em>*</em> <small data-c="q.result.hint"></small></div>
         <div class="opts one" data-k="result"></div></div>
       <div class="q"><div class="ql"><span class="qn">5</span><span data-c="q.risk.label"></span> <em>*</em> <small data-c="q.risk.hint"></small></div>
         <div class="opts three" data-k="risk"></div>
         <p class="hint" data-c="riskNote" style="white-space:pre-line"></p></div>
       <div class="q"><div class="ql"><span class="qn">6</span><span data-c="q.memo.label"></span> <small data-c="q.memo.hint"></small></div>
-        <textarea id="memo" maxlength="500" placeholder=""></textarea></div>
+        <textarea id="memo" lang="ko" autocomplete="off" maxlength="500" placeholder=""></textarea></div>
     </div>
     <div class="mine"><h3>오늘 내 기록</h3><div id="mineList"></div></div>
     <button class="link editBtn hide" type="button" data-goedit><span>✎ 이 화면 문구 편집 (담당자용)</span><span aria-hidden="true">›</span></button>
@@ -266,7 +266,7 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--
 </style>
 <div class="modal hide" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="mbox">
   <h3 id="pinT">관리자 PIN</h3><p class="sub">전체 현황, 기록 관리, 문구 편집은 관리자만 사용할 수 있습니다.</p>
-  <input class="pinIn" id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="관리자 PIN">
+  <input class="pinIn" id="pinIn" type="tel" inputmode="numeric" autocomplete="off" style="-webkit-text-security:disc" maxlength="8" aria-label="관리자 PIN">
   <div class="mrow"><button type="button" id="pinCancel">취소</button><button type="button" class="p" id="pinOk">확인</button></div>
 </div></div>
 <div class="modal hide" id="recModal" role="dialog" aria-modal="true" aria-labelledby="recT"><div class="mbox">
@@ -275,9 +275,9 @@ textarea{width:100%;min-height:84px;border-radius:12px;border:1.5px solid var(--
   <label>봉사자</label><select id="eVol"></select>
   <div class="two"><div><label>이용 방향</label><select id="ePos"></select></div><div><label>위험 상황</label><select id="eRisk"></select></div></div>
   <label>의료기구</label><select id="eDev"></select>
-  <label>기타 내용</label><input id="eEtc" maxlength="60">
+  <label>기타 내용</label><input id="eEtc" type="text" lang="ko" autocomplete="off" maxlength="60">
   <label>안내 결과</label><select id="eRes"></select>
-  <label>특이사항</label><textarea id="eMemo" maxlength="500"></textarea>
+  <label>특이사항</label><textarea id="eMemo" lang="ko" autocomplete="off" maxlength="500"></textarea>
   <div class="mrow"><button type="button" class="r" id="eDel">삭제</button><button type="button" id="eCancel">취소</button><button type="button" class="p" id="eSave">저장</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
@@ -525,7 +525,7 @@ function renderEdit(){
     <label>기타 입력칸 안내</label>${f('etcPh',d.etcPh,100)}
     <label>특이사항 입력칸 안내</label>${f('memoPh',d.memoPh,200,true)}</div>
   <div class="blk"><h3>관리자 PIN 변경</h3>
-    <label>새 PIN (숫자 4~8자리)</label><input id="newPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <label>새 PIN (숫자 4~8자리)</label><input id="newPin" type="tel" inputmode="numeric" maxlength="8" autocomplete="off" style="-webkit-text-security:disc">
     <div class="edRow"><button class="sm p" type="button" data-setpin>PIN 변경</button></div></div>
   <div class="edSave"><button type="button" data-edreset>기본값으로</button><button type="button" data-edcancel>취소</button><button type="button" class="p" data-edsave>저장</button></div>`;
 }
